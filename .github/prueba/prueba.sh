@@ -383,6 +383,15 @@ print('datos de vídeos:', [x for x in t if 'hace ' in x])
 done
 fallos "búsqueda con vídeos en formato nuevo"
 
+# 6c. Lo que YouTube no busca sin cuenta («Confirma tu edad»): se busca sin una palabra y arriba la canción
+pulsar_abajo "Inicio"; sleep 2; pulsar_abajo "Buscar"; sleep 2
+pulsar "Borrar"; sleep 1
+escribir "puta%sextremoduro"; sleep 20
+textos "búsqueda con palabra fuerte"
+captura buscar-edad
+adb logcat -d | grep "MisCanales: Buscar" | tail -3
+fallos "búsqueda con palabra fuerte"
+
 # 7. Un canal de los resultados: sus vídeos y el botón de añadir
 # arriba del todo (cambiando de pestaña) para tener a mano la caja y su botón de borrar
 pulsar_abajo "Inicio"; sleep 2; pulsar_abajo "Buscar"; sleep 2

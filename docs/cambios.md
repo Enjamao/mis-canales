@@ -5,6 +5,8 @@ Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica
 
 ## 0.26 — 22 nov 2026
 
+- **0.26.2** (1 dic): Las búsquedas en todo YouTube con palabras fuertes ya no salen vacías. Sin cuenta, YouTube
+  contesta «Confirma tu edad»; la app busca sin una de las palabras y pone arriba lo que lleva todas.
 - **0.26.1**: Borrar el historial (o recortarlo) en Home Assistant va de una vez, en vez de vídeo a vídeo.
 - **0.26.0**: **El historial, en todos tus aparatos**. Con la lista nueva «Mis Canales historial» en Home
   Assistant (y «Mis Canales Montse historial» para Canales M), lo que abres en el móvil sale en el

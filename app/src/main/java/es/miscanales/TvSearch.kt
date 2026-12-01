@@ -82,9 +82,12 @@ fun SearchScreen(page: SearchPage) {
         },
     ) {
         fullWidth("head") {
+            val note = search.note?.takeIf { search.videos.isNotEmpty() || search.channels.isNotEmpty() }
             PageHead(
                 "Buscar",
-                if (search.mode == SearchMode.Mine) {
+                if (note != null) {
+                    note
+                } else if (search.mode == SearchMode.Mine) {
                     "Entre los vídeos de tus canales, también los antiguos."
                 } else {
                     "Vídeos y canales de todo YouTube. Solo los resultados: ni recomendaciones ni vídeos relacionados."

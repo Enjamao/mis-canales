@@ -45,6 +45,10 @@ class SearchState {
     var more by mutableStateOf<String?>(null)
         private set
 
+    /** Un aviso sobre los resultados (cuando YouTube pide confirmar la edad y se busca de otra forma). */
+    var note by mutableStateOf<String?>(null)
+        private set
+
     /** El canal (de los resultados) cuyos vídeos se están mirando, antes de decidir si añadirlo. */
     var preview by mutableStateOf<FoundChannel?>(null)
 
@@ -60,6 +64,7 @@ class SearchState {
         searchedMode = where
         preview = null
         error = null
+        note = null
         channels = emptyList()
         more = null
         loading = true
@@ -76,10 +81,11 @@ class SearchState {
                     channels = page.channels
                     videos = page.videos
                     more = page.more
+                    note = page.note
                 } else {
                     videos = Search.mine(text, shown, mine, store.hideShorts)
                 }
-                if (videos.isEmpty() && channels.isEmpty()) error = "No hay resultados para «$text»."
+                if (videos.isEmpty() && channels.isEmpty()) error = note ?: "No hay resultados para «$text»."
                 loading = false
             } catch (e: CancellationException) {
                 throw e
@@ -117,6 +123,7 @@ class SearchState {
         searched = ""
         preview = null
         error = null
+        note = null
         channels = emptyList()
         videos = emptyList()
         more = null

@@ -549,6 +549,11 @@ private fun PhoneSearch(search: SearchState, onDetails: (Video) -> Unit) {
             else -> null
         }
         if (message != null) item(key = "#message") { Hint(message, Modifier.padding(16.dp)) }
+        // lo de «Confirma tu edad», encima de los resultados que se han podido traer
+        val note = search.note
+        if (note != null && (search.videos.isNotEmpty() || search.channels.isNotEmpty())) {
+            item(key = "#note") { Hint(note, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        }
         if (search.loading && search.videos.isEmpty()) {
             item(key = "#loading") {
                 Searching(

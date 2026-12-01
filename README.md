@@ -289,6 +289,10 @@ En el móvil, la pestaña **Buscar**; en la tele, **Buscar** en el menú.
 - **Todo YouTube**: vídeos y canales de todo YouTube, sin recomendaciones ni vídeos relacionados. Un
   vídeo se puede ver sin añadir su canal. Al tocar un canal se ven sus vídeos y el botón para añadirlo.
   Al final, **Más resultados**.
+- **«Confirma tu edad»**: sin cuenta, YouTube no da resultados de las búsquedas con palabras fuertes
+  (por ejemplo, la canción «Puta» de Extremoduro), aunque los vídeos se vean sin problema. La app busca
+  otra vez quitando cada vez una palabra y pone arriba los vídeos que llevan todas en el título; lo dice
+  encima de los resultados.
 - En la tele se escribe con el teclado de la tele y se busca con Intro.
 
 ## Perfiles: Mis Canales y Canales M

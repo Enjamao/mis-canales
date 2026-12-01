@@ -32,6 +32,8 @@ data class Results(
     val channels: List<FoundChannel> = emptyList(),
     val videos: List<Video> = emptyList(),
     val more: String? = null,
+    /** Un aviso para enseñar con los resultados (lo de «Confirma tu edad»). */
+    val note: String? = null,
 )
 
 /**
@@ -50,8 +52,68 @@ object Search {
 
     /** Busca [query] en todo YouTube: canales y vídeos (sin Shorts si [hideShorts]). */
     suspend fun youtube(query: String, hideShorts: Boolean): Results {
-        val html = YouTube.get("https://www.youtube.com/results?search_query=${Uri.encode(query.trim())}&hl=es&gl=ES")
-        return page(initialData(html), hideShorts)
+        val text = query.trim()
+        val data = initialData(YouTube.get(searchUrl(text)))
+        val results = page(data, hideShorts)
+        if (results.videos.isNotEmpty() || results.channels.isNotEmpty() || !ageGate(data)) return results
+        Log.i("MisCanales", "Buscar: YouTube pide confirmar la edad para «$text»")
+        return withoutBlocked(text, hideShorts)
+    }
+
+    private fun searchUrl(text: String) = "https://www.youtube.com/results?search_query=${Uri.encode(text)}&hl=es&gl=ES"
+
+    /** YouTube contesta «Confirma tu edad», sin resultados: sin cuenta, a las búsquedas con palabras fuertes. */
+    private fun ageGate(data: JsonElement): Boolean {
+        val promo = find(data, "backgroundPromoRenderer") ?: return false
+        return Regex("edad|\\bage\\b", RegexOption.IGNORE_CASE).containsMatchIn(promo.at("title").text())
+    }
+
+    /**
+     * Lo bloqueado es la búsqueda, no los vídeos (se ven sin problema): se busca otra vez quitando cada vez
+     * una palabra (la que bloquea no se sabe) y, de lo que sale, arriba lo que lleva todas las palabras. Así,
+     * «puta extremoduro» busca «extremoduro» y pone primero la canción.
+     */
+    private suspend fun withoutBlocked(text: String, hideShorts: Boolean): Results = coroutineScope {
+        val words = text.split(Regex("\\s+")).filter { it.isNotBlank() }
+        val tries = if (words.size < 2) {
+            emptyList()
+        } else {
+            words.indices.take(6).map { i ->
+                val rest = words.filterIndexed { j, _ -> j != i }.joinToString(" ")
+                async {
+                    try {
+                        val data = initialData(YouTube.get(searchUrl(rest)))
+                        if (ageGate(data)) null else rest to page(data, hideShorts)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            }.awaitAll().filterNotNull().filter { it.second.videos.isNotEmpty() || it.second.channels.isNotEmpty() }
+        }
+        if (tries.isEmpty()) {
+            return@coroutineScope Results(
+                note = "YouTube pide confirmar la edad para buscar «$text» sin cuenta, y no da resultados. " +
+                    "Prueba sin la palabra fuerte: por ejemplo, solo el grupo o el disco.",
+            )
+        }
+        val wanted = plain(text).split(' ').filter { it.isNotBlank() }
+        fun score(video: Video): Int {
+            val title = plain(video.title + " " + video.channelName)
+            return wanted.count { it in title }
+        }
+        // sortedByDescending no cambia el orden de YouTube entre los que empatan
+        val videos = tries.flatMap { it.second.videos }.distinctBy { it.vid }.sortedByDescending(::score)
+        val used = tries.joinToString(" y ") { "«${it.first}»" }
+        Log.i("MisCanales", "Buscar: en vez de «$text», $used (${videos.size} vídeos)")
+        Results(
+            channels = tries.flatMap { it.second.channels }.distinctBy { it.id },
+            videos = videos,
+            more = tries.first().second.more,
+            note = "YouTube pide confirmar la edad para buscar «$text» sin cuenta. " +
+                "Salen los resultados de $used, y arriba los que llevan todas las palabras.",
+        )
     }
 
     /** La página siguiente de una búsqueda en todo YouTube. */
