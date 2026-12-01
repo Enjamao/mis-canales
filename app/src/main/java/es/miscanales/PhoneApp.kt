@@ -2,6 +2,10 @@
 
 package es.miscanales
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.speech.RecognizerIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -496,6 +500,17 @@ private fun PhoneSearch(search: SearchState, onDetails: (Video) -> Unit) {
         search.run(store, feed)
     }
 
+    // buscar por voz: el micrófono abre el reconocimiento de voz del móvil (el de Google) y busca lo dicho
+    val voice = remember { voiceSearchIntent() }
+    val canListen = remember { voice.resolveActivity(context.packageManager) != null }
+    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val said = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!said.isNullOrBlank()) {
+            search.query = said
+            go()
+        }
+    }
+
     val preview = search.preview
     if (preview != null) {
         BackHandler { search.preview = null }
@@ -516,6 +531,16 @@ private fun PhoneSearch(search: SearchState, onDetails: (Video) -> Unit) {
                         if (search.query.isNotEmpty()) {
                             IconButton(onClick = { search.clear() }) {
                                 Icon(painterResource(R.drawable.ic_close), contentDescription = "Borrar")
+                            }
+                        } else if (canListen) {
+                            IconButton(onClick = {
+                                try {
+                                    listen.launch(voice)
+                                } catch (e: ActivityNotFoundException) {
+                                    Toast.makeText(context, "Este móvil no tiene búsqueda por voz", Toast.LENGTH_SHORT).show()
+                                }
+                            }) {
+                                Icon(painterResource(R.drawable.ic_mic), contentDescription = "Buscar por voz")
                             }
                         }
                     },
@@ -587,6 +612,14 @@ private fun PhoneSearch(search: SearchState, onDetails: (Video) -> Unit) {
             }
         }
     }
+}
+
+/** Lo que se pide al reconocimiento de voz: una frase, en español. */
+private fun voiceSearchIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
+    putExtra(RecognizerIntent.EXTRA_PROMPT, "¿Qué buscas?")
+    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
 }
 
 @Composable

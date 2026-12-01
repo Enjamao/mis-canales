@@ -3,6 +3,11 @@
 Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica en
 [Releases → latest](https://github.com/Enjamao/mis-canales/releases/tag/latest), y la app avisa sola.
 
+## 0.27 — 1 dic 2026
+
+- **0.27.0**: **Buscar por voz** en el móvil: el micrófono de la caja de búsqueda abre el dictado y
+  busca lo que digas.
+
 ## 0.26 — 22 nov 2026
 
 - **0.26.2** (1 dic): Las búsquedas en todo YouTube con palabras fuertes ya no salen vacías. Sin cuenta, YouTube

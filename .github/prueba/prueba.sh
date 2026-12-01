@@ -355,6 +355,10 @@ fallos "idioma del audio"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am start -W -n $PKG/.MainActivity; sleep 3
 pulsar "Buscar"; sleep 2
+# el micrófono de buscar por voz (solo si el emulador tiene quien escuche)
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml ui.xml >/dev/null
+grep -c 'content-desc="Buscar por voz"' ui.xml
+adb shell cmd package query-activities --brief -a android.speech.action.RECOGNIZE_SPEECH | tail -2
 escribir "iphone"; sleep 25
 textos "buscar «iphone» en mis canales"
 fallos "buscar en mis canales"

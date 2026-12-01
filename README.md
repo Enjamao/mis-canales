@@ -293,6 +293,8 @@ En el móvil, la pestaña **Buscar**; en la tele, **Buscar** en el menú.
   (por ejemplo, la canción «Puta» de Extremoduro), aunque los vídeos se vean sin problema. La app busca
   otra vez quitando cada vez una palabra y pone arriba los vídeos que llevan todas en el título; lo dice
   encima de los resultados.
+- **Por voz** (en el móvil): el micrófono de la caja de búsqueda abre el dictado del móvil (el de Google);
+  lo que digas se busca solo. Sale si el móvil tiene dictado por voz.
 - En la tele se escribe con el teclado de la tele y se busca con Intro.
 
 ## Perfiles: Mis Canales y Canales M
