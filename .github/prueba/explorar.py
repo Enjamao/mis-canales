@@ -76,11 +76,22 @@ def count(data):
     text = cut(promo[0].get("title"), 200) if promo else ""
     return dict(c), text
 
+def titles(data, n=12):
+    out = []
+    for k, v, p in walk(data):
+        if k == "videoRenderer" and isinstance(v, dict):
+            out.append("".join(r.get("text", "") for r in v.get("title", {}).get("runs", [])))
+        elif k == "lockupViewModel" and isinstance(v, dict) and v.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
+            out.append(v.get("metadata", {}).get("lockupMetadataViewModel", {}).get("title", {}).get("content", ""))
+    return out[:n]
+
 def try_search(name, fn):
     try:
         data = fn()
         found, promo = count(data)
         print(f"{name}: {found or 'nada'}{' | aviso: ' + promo if promo else ''}")
+        if found:
+            print("   títulos:", titles(data))
     except Exception as e:
         print(f"{name}: falla ({e})")
 
