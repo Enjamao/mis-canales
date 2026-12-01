@@ -67,6 +67,42 @@ if tokens:
     print("\nclaves arriba de la continuación:", list(more.keys()))
     report(more, "BÚSQUEDA, MÁS RESULTADOS")
 
+# comparar formas de buscar: algunas búsquedas (palabrotas, por ejemplo) salen vacías en la web sin cuenta
+VIDEO_KEYS = ("videoRenderer", "compactVideoRenderer", "videoWithContextRenderer", "lockupViewModel", "playlistVideoRenderer")
+
+def count(data):
+    c = Counter(k for k, v, p in walk(data) if k in VIDEO_KEYS and isinstance(v, dict))
+    promo = [v for k, v, p in walk(data) if k == "backgroundPromoRenderer" and isinstance(v, dict)]
+    text = cut(promo[0].get("title"), 200) if promo else ""
+    return dict(c), text
+
+def try_search(name, fn):
+    try:
+        data = fn()
+        found, promo = count(data)
+        print(f"{name}: {found or 'nada'}{' | aviso: ' + promo if promo else ''}")
+    except Exception as e:
+        print(f"{name}: falla ({e})")
+
+print("\n######## FORMAS DE BUSCAR «" + q + "»")
+HEAD["Accept-Language"] = "es-ES,es;q=0.9"
+api = "https://www.youtube.com/youtubei/v1/search?prettyPrint=false"
+web = {"clientName": "WEB", "clientVersion": cfg_version.group(1), "hl": "es", "gl": "ES"}
+try_search("web (página, como la app)", lambda: initial(get("https://www.youtube.com/results?search_query=" + urllib.parse.quote(q) + "&hl=es&gl=ES")))
+try_search("web, solo vídeos (sp)", lambda: initial(get("https://www.youtube.com/results?search_query=" + urllib.parse.quote(q) + "&sp=EgIQAQ%253D%253D&hl=es&gl=ES")))
+try_search("API WEB", lambda: post(api, {"context": {"client": web}, "query": q}))
+try_search("API WEB, solo vídeos", lambda: post(api, {"context": {"client": web}, "query": q, "params": "EgIQAQ%3D%3D"}))
+try_search("API MWEB (móvil)", lambda: post(api, {"context": {"client": {"clientName": "MWEB", "clientVersion": "2.20251120.01.00", "hl": "es", "gl": "ES"}}, "query": q}))
+try_search("API TV", lambda: post(api, {"context": {"client": {"clientName": "TVHTML5", "clientVersion": "7.20251120.13.00", "hl": "es", "gl": "ES"}}, "query": q}))
+try_search("API WEB_REMIX (Music)", lambda: post("https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
+           {"context": {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20251119.01.00", "hl": "es", "gl": "ES"}}, "query": q}))
+try_search("API ANDROID", lambda: post(api, {"context": {"client": {"clientName": "ANDROID", "clientVersion": "20.10.38", "androidSdkVersion": 30,
+           "hl": "es", "gl": "ES"}}, "query": q}))
+for k, v, p in walk(post(api, {"context": {"client": {"clientName": "MWEB", "clientVersion": "2.20251120.01.00", "hl": "es", "gl": "ES"}}, "query": q})):
+    if k == "videoWithContextRenderer" and isinstance(v, dict):
+        print("\n--- videoWithContextRenderer (MWEB)\n" + cut(v, 3000))
+        break
+
 # buscar dentro de un canal (para "Mis canales")
 HEAD["Accept-Language"] = "es-ES,es;q=0.9"
 data = initial(get("https://www.youtube.com/channel/UCBJycsmduvYEL83R_U4JriQ/search?query=" + urllib.parse.quote("iphone") + "&hl=es&gl=ES"))
