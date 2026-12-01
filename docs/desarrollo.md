@@ -282,8 +282,9 @@ Resultados:
 
 `explorar.yml` (Actions → **Explorar** → Run workflow, con un texto a buscar) ejecuta
 `.github/prueba/explorar.py`. Este pide a YouTube una búsqueda, la cuadrícula de vídeos de un canal y su
-continuación, y enseña cómo vienen los datos. Sirve para adaptar `Search.kt` cuando YouTube cambia su
-web.
+continuación, y enseña cómo vienen los datos. También prueba esa búsqueda de varias formas (la web, la API
+y otros clientes) y dice qué trae cada una. Sirve para adaptar `Search.kt` cuando YouTube cambia su web.
+Así se vio, por ejemplo, que sin cuenta YouTube contesta «Confirma tu edad» a las búsquedas con palabrotas.
 
 ## Costumbres del proyecto
 
