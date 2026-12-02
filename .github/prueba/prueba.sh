@@ -596,6 +596,14 @@ fallos "actualizaciones"
 adb logcat -c
 textos "Inicio con Aleatorio"
 captura inicio
+# tirar hacia abajo desde arriba: actualiza (se ve en los registros)
+adb logcat -c
+SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
+adb shell input swipe $((W/2)) $((H/4)) $((W/2)) $((H*3/4)) 400; sleep 1
+captura tirar-actualizar
+sleep 8
+adb logcat -d | grep -iE "MisCanales: (Feed|Vídeos|Actualiz|Cargad)" | tail -3
+fallos "tirar para actualizar"
 deslizar_fila "Todos"
 pulsar "Aleatorio"; sleep 30
 adb logcat -d | grep -E "MisCanales: (Aleatorio|Siguiente)" | tail -3

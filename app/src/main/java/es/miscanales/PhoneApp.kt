@@ -2,6 +2,7 @@
 
 package es.miscanales
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.speech.RecognizerIntent
@@ -256,171 +257,174 @@ private fun PhoneHome(
     // el panel con los canales, abierto desde la pastilla «Canales»
     var picking by remember { mutableStateOf(false) }
     if (picking) PhoneChannelsSheet(filter, chosen, onFilter, onDismiss = { picking = false })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item(key = "#head") {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Wordmark()
-                Spacer(Modifier.weight(1f))
-                if (feed.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                IconButton(onClick = { feed.reload() }) {
-                    Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Actualizar")
-                }
-                IconButton(onClick = onSettings) {
-                    Icon(painterResource(R.drawable.ic_settings), contentDescription = "Ajustes")
+    // tirar hacia abajo desde arriba del todo: actualizar (lo mismo que el botón ⟳)
+    PullToRefreshBox(isRefreshing = feed.loading, onRefresh = { feed.reload() }, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            item(key = "#head") {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Wordmark()
+                    Spacer(Modifier.weight(1f))
+                    if (feed.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    IconButton(onClick = { feed.reload() }) {
+                        Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Actualizar")
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(painterResource(R.drawable.ic_settings), contentDescription = "Ajustes")
+                    }
                 }
             }
-        }
-        if (Updater.available != null) {
-            item(key = "#update") { UpdateBanner() }
-        }
-        if (categories.isNotEmpty()) {
-            // las categorías, en píldoras redondas, encima de la fila de siempre
-            item(key = "#categories") {
+            if (Updater.available != null) {
+                item(key = "#update") { UpdateBanner() }
+            }
+            if (categories.isNotEmpty()) {
+                // las categorías, en píldoras redondas, encima de la fila de siempre
+                item(key = "#categories") {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(key = "#all") {
+                            FilterChip(
+                                selected = chosen == null,
+                                onClick = { onCategory(null) },
+                                label = { Text("Todas") },
+                                shape = CircleShape,
+                            )
+                        }
+                        items(categories + if (withOthers) listOf(OTHERS_KEY) else emptyList(), key = { "cat:$it" }) { key ->
+                            FilterChip(
+                                selected = chosen == key,
+                                onClick = { onCategory(if (chosen == key) null else key) },
+                                label = { Text(categoryFor(key) ?: "Otros", maxLines = 1) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "#filters") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item(key = "#all") {
+                    item(key = "all") {
                         FilterChip(
-                            selected = chosen == null,
-                            onClick = { onCategory(null) },
-                            label = { Text("Todas") },
-                            shape = CircleShape,
+                            selected = filter == Filter.All,
+                            onClick = { onFilter(Filter.All) },
+                            label = { Text(if (chosen == null) "Todos" else "Todos · ${channels.size}") },
                         )
                     }
-                    items(categories + if (withOthers) listOf(OTHERS_KEY) else emptyList(), key = { "cat:$it" }) { key ->
+                    // los canales: una pastilla que abre el panel con todos; con canales elegidos, su nombre (o
+                    // "3 canales") y una ✕ para quitarlos
+                    item(key = "channels") {
+                        val ids = filter.channelIds()
+                        val one = ids.singleOrNull()?.let { store.channel(it) }
                         FilterChip(
-                            selected = chosen == key,
-                            onClick = { onCategory(if (chosen == key) null else key) },
-                            label = { Text(categoryFor(key) ?: "Otros", maxLines = 1) },
-                            shape = CircleShape,
-                        )
-                    }
-                }
-            }
-        }
-        item(key = "#filters") {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "all") {
-                    FilterChip(
-                        selected = filter == Filter.All,
-                        onClick = { onFilter(Filter.All) },
-                        label = { Text(if (chosen == null) "Todos" else "Todos · ${channels.size}") },
-                    )
-                }
-                // los canales: una pastilla que abre el panel con todos; con canales elegidos, su nombre (o
-                // "3 canales") y una ✕ para quitarlos
-                item(key = "channels") {
-                    val ids = filter.channelIds()
-                    val one = ids.singleOrNull()?.let { store.channel(it) }
-                    FilterChip(
-                        selected = ids.isNotEmpty(),
-                        onClick = { picking = true },
-                        label = { Text(channelsLabel(store, ids), maxLines = 1) },
-                        leadingIcon = if (one != null) {
-                            { Avatar(one, 18.dp) }
-                        } else {
-                            null
-                        },
-                        trailingIcon = {
-                            if (ids.isEmpty()) {
-                                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
+                            selected = ids.isNotEmpty(),
+                            onClick = { picking = true },
+                            label = { Text(channelsLabel(store, ids), maxLines = 1) },
+                            leadingIcon = if (one != null) {
+                                { Avatar(one, 18.dp) }
                             } else {
-                                Icon(
-                                    painterResource(R.drawable.ic_close),
-                                    contentDescription = "Quitar",
-                                    modifier = Modifier.size(18.dp).clip(CircleShape).clickable { onFilter(Filter.All) },
-                                )
-                            }
-                        },
-                    )
-                }
-                item(key = "new") {
-                    FilterChip(
-                        selected = filter == Filter.New,
-                        onClick = { onFilter(Filter.New) },
-                        label = { Text(if (newOnes.isEmpty()) "Sin ver" else "Sin ver · ${newOnes.size}") },
-                    )
-                }
-                // los empezados van en su fila, arriba; la pastilla solo sale al verlos todos («Ver todos»)
-                if (filter == Filter.Continue) {
-                    item(key = "continue") {
-                        FilterChip(
-                            selected = filter == Filter.Continue,
-                            onClick = { onFilter(Filter.Continue) },
-                            label = { Text(if (continuing.isEmpty()) "Seguir viendo" else "Seguir viendo · ${continuing.size}") },
-                        )
-                    }
-                }
-                // lo que se ve, mezclado y seguido (con canales elegidos, entre unos cien vídeos suyos)
-                if (videos.isNotEmpty()) {
-                    item(key = "shuffle") {
-                        FilterChip(
-                            selected = false,
-                            onClick = {
-                                val chosen = filter.channelIds().mapNotNull { store.channel(it) }
-                                scope.launch { Shuffle.play(context, store, videos, chosen) }
+                                null
                             },
-                            label = { Text(if (Shuffle.busy) "Mezclando…" else "Aleatorio") },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_shuffle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            trailingIcon = {
+                                if (ids.isEmpty()) {
+                                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        painterResource(R.drawable.ic_close),
+                                        contentDescription = "Quitar",
+                                        modifier = Modifier.size(18.dp).clip(CircleShape).clickable { onFilter(Filter.All) },
+                                    )
+                                }
+                            },
                         )
+                    }
+                    item(key = "new") {
+                        FilterChip(
+                            selected = filter == Filter.New,
+                            onClick = { onFilter(Filter.New) },
+                            label = { Text(if (newOnes.isEmpty()) "Sin ver" else "Sin ver · ${newOnes.size}") },
+                        )
+                    }
+                    // los empezados van en su fila, arriba; la pastilla solo sale al verlos todos («Ver todos»)
+                    if (filter == Filter.Continue) {
+                        item(key = "continue") {
+                            FilterChip(
+                                selected = filter == Filter.Continue,
+                                onClick = { onFilter(Filter.Continue) },
+                                label = { Text(if (continuing.isEmpty()) "Seguir viendo" else "Seguir viendo · ${continuing.size}") },
+                            )
+                        }
+                    }
+                    // lo que se ve, mezclado y seguido (con canales elegidos, entre unos cien vídeos suyos)
+                    if (videos.isNotEmpty()) {
+                        item(key = "shuffle") {
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    val chosen = filter.channelIds().mapNotNull { store.channel(it) }
+                                    scope.launch { Shuffle.play(context, store, videos, chosen) }
+                                },
+                                label = { Text(if (Shuffle.busy) "Mezclando…" else "Aleatorio") },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_shuffle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            )
+                        }
                     }
                 }
             }
-        }
-        // arriba del todo, los empezados y sin acabar (el último que viste primero), de lado
-        if (filter == Filter.All && continuing.isNotEmpty()) {
-            item(key = "#continue") {
-                ContinueRow(continuing, onAll = { onFilter(Filter.Continue) }, onDetails = onDetails)
+            // arriba del todo, los empezados y sin acabar (el último que viste primero), de lado
+            if (filter == Filter.All && continuing.isNotEmpty()) {
+                item(key = "#continue") {
+                    ContinueRow(continuing, onAll = { onFilter(Filter.Continue) }, onDetails = onDetails)
+                }
             }
-        }
-        val message = when {
-            store.channels.isEmpty() -> "Aún no tienes canales. Añade uno en \"Añadir\", o comparte un vídeo desde la app de YouTube con Mis Canales."
-            feed.error != null && videos.isEmpty() -> "No se ha podido conectar con YouTube. Mira la conexión a internet."
-            (feed.loading || feed.loadedAt == 0L) && videos.isEmpty() -> "Cargando tus canales…"
-            videos.isEmpty() && filter == Filter.New -> "No tienes vídeos nuevos sin ver. ¡Al día!"
-            shown.isEmpty() -> "Tus canales son todos «Para niños»: salen en Mis Canales Kids. Para verlos también aquí, en Ajustes."
-            videos.isEmpty() -> "No hay vídeos recientes."
-            else -> null
-        }
-        if (message != null) {
-            item(key = "#message") { Hint(message, Modifier.padding(24.dp)) }
-        }
-        if (feed.failed.isNotEmpty()) {
-            item(key = "#failed") {
-                Hint(
-                    "YouTube no responde ahora para " + feed.failed.joinToString(", ") { it.name } + ". Se ven los últimos vídeos que se cargaron.",
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+            val message = when {
+                store.channels.isEmpty() -> "Aún no tienes canales. Añade uno en \"Añadir\", o comparte un vídeo desde la app de YouTube con Mis Canales."
+                feed.error != null && videos.isEmpty() -> "No se ha podido conectar con YouTube. Mira la conexión a internet."
+                (feed.loading || feed.loadedAt == 0L) && videos.isEmpty() -> "Cargando tus canales…"
+                videos.isEmpty() && filter == Filter.New -> "No tienes vídeos nuevos sin ver. ¡Al día!"
+                shown.isEmpty() -> "Tus canales son todos «Para niños»: salen en Mis Canales Kids. Para verlos también aquí, en Ajustes."
+                videos.isEmpty() -> "No hay vídeos recientes."
+                else -> null
             }
-        }
-        items(videos, key = { it.vid }) { video ->
-            PhoneVideo(video, onClick = { playVideo(context, store, video, queue = videos.after(video)) }, onLongClick = { onDetails(video) })
-        }
-        // en un canal: sus vídeos anteriores, más allá de los últimos 15
-        val channel = (filter as? Filter.OneChannel)?.let { store.channel(it.id) }
-        if (channel != null && store.channels.isNotEmpty()) {
-            val older = OlderVideos.of(channel)
-            val shown = videos.map { it.vid }.toSet()
-            val olderList = older.videos.filter { it.vid !in shown }
-            items(olderList, key = { "older-" + it.vid }) { video ->
-                PhoneVideo(video, onClick = { playVideo(context, store, video, queue = olderList.after(video)) }, onLongClick = { onDetails(video) })
+            if (message != null) {
+                item(key = "#message") { Hint(message, Modifier.padding(24.dp)) }
             }
-            item(key = "#older") {
-                MoreButton(
-                    loading = older.loading,
-                    done = older.done,
-                    label = if (older.videos.isEmpty()) "Ver vídeos anteriores" else "Ver más",
-                    doneText = "Ya están todos los vídeos de ${channel.name}.",
-                    error = older.error,
-                    onClick = { older.load() },
-                )
+            if (feed.failed.isNotEmpty()) {
+                item(key = "#failed") {
+                    Hint(
+                        "YouTube no responde ahora para " + feed.failed.joinToString(", ") { it.name } + ". Se ven los últimos vídeos que se cargaron.",
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            items(videos, key = { it.vid }) { video ->
+                PhoneVideo(video, onClick = { playVideo(context, store, video, queue = videos.after(video)) }, onLongClick = { onDetails(video) })
+            }
+            // en un canal: sus vídeos anteriores, más allá de los últimos 15
+            val channel = (filter as? Filter.OneChannel)?.let { store.channel(it.id) }
+            if (channel != null && store.channels.isNotEmpty()) {
+                val older = OlderVideos.of(channel)
+                val shown = videos.map { it.vid }.toSet()
+                val olderList = older.videos.filter { it.vid !in shown }
+                items(olderList, key = { "older-" + it.vid }) { video ->
+                    PhoneVideo(video, onClick = { playVideo(context, store, video, queue = olderList.after(video)) }, onLongClick = { onDetails(video) })
+                }
+                item(key = "#older") {
+                    MoreButton(
+                        loading = older.loading,
+                        done = older.done,
+                        label = if (older.videos.isEmpty()) "Ver vídeos anteriores" else "Ver más",
+                        doneText = "Ya están todos los vídeos de ${channel.name}.",
+                        error = older.error,
+                        onClick = { older.load() },
+                    )
+                }
             }
         }
     }

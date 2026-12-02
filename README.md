@@ -195,7 +195,8 @@ móvil, de lado), el último que viste primero. **Ver todos** los enseña todos.
 
 - Primera fila: **Todas**, una pastilla por categoría y **Otros** (los canales sin categoría).
 - Segunda fila: **Todos**, **Canales ▾**, **Sin ver** (con el número de vídeos nuevos), **Aleatorio** y,
-  en la tele, **Actualizar** (en el móvil va arriba, junto al título).
+  en la tele, **Actualizar** (en el móvil va arriba, junto al título; o tira de la lista hacia abajo desde
+  arriba del todo).
 - Al elegir una categoría, solo salen los vídeos de sus canales.
 
 **Canales ▾** abre un panel con todos tus canales en cuadrícula, con su foto. En el móvil sale desde
