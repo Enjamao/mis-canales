@@ -1,5 +1,6 @@
 package es.miscanales
 
+import androidx.core.content.edit
 import androidx.activity.OnBackPressedCallback
 import android.os.Looper
 import android.os.Handler
@@ -121,6 +122,8 @@ class PlayerActivity : ComponentActivity() {
         kids = intent.getBooleanExtra(EXTRA_KIDS, false)
         profile = Profile.of(intent.getStringExtra(EXTRA_PROFILE))
         spanishAudio = getSharedPreferences(profile.prefs, MODE_PRIVATE).getBoolean(SPANISH_AUDIO, true)
+        // si hace poco YouTube no aceptó en esta tele la página retocada (error 5), tal cual de entrada
+        patchEmbed = System.currentTimeMillis() > getSharedPreferences(Profile.Main.prefs, MODE_PRIVATE).getLong(PLAIN_EMBED_UNTIL, 0L)
         autoNext = intent.getBooleanExtra(EXTRA_AUTONEXT, false)
         queue.clear()
         intent.getStringExtra(EXTRA_QUEUE)?.let { saved ->
@@ -472,7 +475,7 @@ class PlayerActivity : ComponentActivity() {
         // La página se presenta como https://es.miscanales, el ID de la app.
         loadDataWithBaseURL("$ORIGIN/", playerHtml(vid, title, channel, subtitles, tv, stats, description, start, cast, minimizable, skippable, queue.isNotEmpty()), "text/html", "utf-8", null)
         reloadPlayer = {
-            loadDataWithBaseURL("$ORIGIN/", playerHtml(this@PlayerActivity.vid, title, channel, subtitles, tv, stats, description, 0, cast, minimizable, skippable, queue.isNotEmpty()), "text/html", "utf-8", null)
+            loadDataWithBaseURL("$ORIGIN/", playerHtml(this@PlayerActivity.vid, title, channel, subtitles, tv, stats, description, lastPos, cast, minimizable, skippable, queue.isNotEmpty()), "text/html", "utf-8", null)
         }
         web = this
     }
@@ -564,6 +567,11 @@ class PlayerActivity : ComponentActivity() {
         // en la tele, si YouTube no acepta la página retocada, otra vez con la suya tal cual (como en el móvil)
         if (tv && patchEmbed && reloadPlayer != null) {
             patchEmbed = false
+            // y así un día: que los siguientes vídeos no se queden clavados a medias antes de probar
+            getSharedPreferences(Profile.Main.prefs, MODE_PRIVATE).edit {
+                putLong(PLAIN_EMBED_UNTIL, System.currentTimeMillis() + PLAIN_EMBED_FOR)
+            }
+            // desde donde iba
             reloadPlayer?.invoke()
             return
         }
@@ -617,6 +625,9 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_DESCRIPTION = "description"
         private const val EXTRA_START = "start"
         private const val EXTRA_KIDS = "kids"
+        /** Hasta cuándo la tele usa el reproductor de YouTube sin retocar (tras un error con los retoques). */
+        private const val PLAIN_EMBED_UNTIL = "plainEmbedUntil"
+        private const val PLAIN_EMBED_FOR = 24 * 60 * 60 * 1000L
         private const val EXTRA_PROFILE = "profile"
         private const val EXTRA_QUEUE = "queue"
         private const val EXTRA_HISTORY = "history"

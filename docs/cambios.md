@@ -5,6 +5,8 @@ Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica
 
 ## 0.27 — 1 dic 2026
 
+- **0.27.3** (4 dic): Ese segundo intento sigue desde donde ibas, no desde el principio. Y durante un día la tele
+  pone los vídeos directamente así, para que no se queden clavados a medias.
 - **0.27.2** (4 dic): En la tele, si YouTube no deja ver un vídeo, se prueba otra vez con su reproductor tal cual
   (sin los retoques de calidad) antes de rendirse. En Kids, el aviso dice el número del error.
 - **0.27.1** (2 dic): En Inicio del móvil, **tirar hacia abajo** desde arriba del todo actualiza, como el botón ⟳.
