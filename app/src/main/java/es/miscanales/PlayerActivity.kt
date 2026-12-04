@@ -80,6 +80,10 @@ class PlayerActivity : ComponentActivity() {
     private var sponsorBlock = true
     /** Si el vídeo trae doblaje al español, ponerlo (el ajuste de "Audio en español"). */
     private var spanishAudio = true
+    /** En la tele, si la app retoca la página del reproductor (calidad, etc.). Se quita si YouTube da error. */
+    private var patchEmbed = true
+    /** Vuelve a cargar la página del reproductor con el vídeo de ahora (para probar sin retocar). */
+    private var reloadPlayer: (() -> Unit)? = null
     private var nextPending = false
     private val handler = Handler(Looper.getMainLooper())
     private val playNextLater = Runnable { playNext() }
@@ -455,7 +459,7 @@ class PlayerActivity : ComponentActivity() {
         // sabe meter scripts al empezar una página, así que la app pide ella la del reproductor.
         if (tv || kids) webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (tv && EmbedPatch.isEmbed(request)) {
+                if (tv && patchEmbed && EmbedPatch.isEmbed(request)) {
                     EmbedPatch.fetch(request, DESKTOP_UA, "$ORIGIN/", QUALITY_CAP + HIDE_BRIDGE + DESKTOP_HINTS + SMOOTH_DECODING + REAL_SCREEN + HFR_FIX + audioScript())
                 } else {
                     null
@@ -467,6 +471,9 @@ class PlayerActivity : ComponentActivity() {
         // YouTube solo reproduce vídeos insertados si sabe quién los inserta (si no, da el error 153).
         // La página se presenta como https://es.miscanales, el ID de la app.
         loadDataWithBaseURL("$ORIGIN/", playerHtml(vid, title, channel, subtitles, tv, stats, description, start, cast, minimizable, skippable, queue.isNotEmpty()), "text/html", "utf-8", null)
+        reloadPlayer = {
+            loadDataWithBaseURL("$ORIGIN/", playerHtml(this@PlayerActivity.vid, title, channel, subtitles, tv, stats, description, 0, cast, minimizable, skippable, queue.isNotEmpty()), "text/html", "utf-8", null)
+        }
         web = this
     }
 
@@ -553,10 +560,17 @@ class PlayerActivity : ComponentActivity() {
     /** El vídeo no se puede ver insertado (lo ha prohibido su autor, por ejemplo): a la app de YouTube. */
     fun onPlayerError(code: Int) {
         if (isFinishing) return
+        Log.i("MisCanales", "Reproductor: error $code" + if (tv && patchEmbed) " (se prueba sin retocar la página)" else "")
+        // en la tele, si YouTube no acepta la página retocada, otra vez con la suya tal cual (como en el móvil)
+        if (tv && patchEmbed && reloadPlayer != null) {
+            patchEmbed = false
+            reloadPlayer?.invoke()
+            return
+        }
         if (testPrefs?.getBoolean("test_ignore_errors", false) == true) return
         if (kids) {
             // en Kids no se sale a la app de YouTube: se avisa y se vuelve a la lista
-            Toast.makeText(this, "Este vídeo no se puede ver aquí", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Este vídeo no se puede ver aquí (error $code)", Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(this, "Este vídeo no se puede ver aquí (error $code). Lo abro en YouTube.", Toast.LENGTH_LONG).show()
             playOnYouTube(vid)
