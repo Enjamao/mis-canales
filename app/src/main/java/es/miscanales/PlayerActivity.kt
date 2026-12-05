@@ -571,8 +571,10 @@ class PlayerActivity : ComponentActivity() {
             getSharedPreferences(Profile.Main.prefs, MODE_PRIVATE).edit {
                 putLong(PLAIN_EMBED_UNTIL, System.currentTimeMillis() + PLAIN_EMBED_FOR)
             }
-            // desde donde iba
+            // desde donde iba; y los patrocinios otra vez, que la página nueva empieza sin ellos
             reloadPlayer?.invoke()
+            val again = vid
+            web?.postDelayed({ if (vid == again) loadSegments(again) }, 3000)
             return
         }
         if (testPrefs?.getBoolean("test_ignore_errors", false) == true) return
