@@ -21,8 +21,8 @@ android {
         // cada cuánto se miran los vídeos nuevos (en la variante de prueba, más a menudo)
         buildConfigField("long", "CHECK_MINUTES", "30")
         targetSdk = 36
-        versionCode = 65
-        versionName = "0.27.4"
+        versionCode = 66
+        versionName = "0.27.5"
     }
 
     signingConfigs {

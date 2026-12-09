@@ -1086,7 +1086,8 @@ class PlayerActivity : ComponentActivity() {
               document.getElementById('idesc').textContent = '';
               segs = []; skipped = {}; subsDone = false; started = false;
               audio = null; showAudio();
-              if (ready()) player.loadVideoById({ videoId: id, startSeconds: start || 0 });
+              if (tv) startAt = start || 0;
+              if (ready()) player.loadVideoById({ videoId: id, startSeconds: tv ? 0 : (start || 0) });
             }
             function toTv() {
               var t = ready() ? Math.floor(player.getCurrentTime() || 0) : 0;
@@ -1110,7 +1111,7 @@ class PlayerActivity : ComponentActivity() {
                 width: '100%', height: '100%', videoId: '$vid',
                 playerVars: { autoplay: 1, controls: tv ? 0 : 1, rel: 0, playsinline: 1, fs: 0, disablekb: 1,
                               iv_load_policy: 3, cc_load_policy: subs ? 1 : 0, cc_lang_pref: 'es', hl: 'es',
-                              vq: 'hd1080', start: $start, origin: '$ORIGIN' },
+                              vq: 'hd1080', start: tv ? 0 : $start, origin: '$ORIGIN' },
                 events: {
                   onReady: function (e) {
                     applySubs();
@@ -1122,6 +1123,8 @@ class PlayerActivity : ComponentActivity() {
                     if (e.data == 0) Android.ended();
                     // al empezar, otra vez: YouTube a veces los pone por su cuenta
                     if (e.data == 1 && !subsDone) { subsDone = true; applySubs(); }
+                    // en la tele, por donde ibas cuando ya suena (empezar a medias da el error 5 en el Fire)
+                    if (e.data == 1 && startAt > 0) { var s = startAt; startAt = 0; e.target.seekTo(s, true); }
                     update();
                   },
                   onError: function (e) { Android.error(e.data); }
@@ -1131,6 +1134,8 @@ class PlayerActivity : ComponentActivity() {
             function ready() { return player && player.getPlayerState; }
             // ir a un segundo (el progreso de otro aparato); si aún no está listo, al estarlo
             var pending = -1;
+            // en la tele: el segundo por el que seguir, en cuanto empiece a sonar desde el principio
+            var startAt = tv ? $start : 0;
             function jumpTo(s) { if (ready()) player.seekTo(s, true); else pending = s; }
             // SponsorBlock: los tramos [inicio, fin] que se saltan, una vez cada uno
             var segs = [], skipped = {};
