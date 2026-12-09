@@ -83,6 +83,8 @@ class PlayerActivity : ComponentActivity() {
     private var spanishAudio = true
     /** En la tele, si la app retoca la página del reproductor (calidad, etc.). Se quita si YouTube da error. */
     private var patchEmbed = true
+    /** Ya se ha recargado una vez el reproductor tras un error. */
+    private var retried = false
     /** Vuelve a cargar la página del reproductor con el vídeo de ahora (para probar sin retocar). */
     private var reloadPlayer: (() -> Unit)? = null
     private var nextPending = false
@@ -123,7 +125,7 @@ class PlayerActivity : ComponentActivity() {
         profile = Profile.of(intent.getStringExtra(EXTRA_PROFILE))
         spanishAudio = getSharedPreferences(profile.prefs, MODE_PRIVATE).getBoolean(SPANISH_AUDIO, true)
         // si hace poco YouTube no aceptó en esta tele la página retocada (error 5), tal cual de entrada
-        patchEmbed = System.currentTimeMillis() > getSharedPreferences(Profile.Main.prefs, MODE_PRIVATE).getLong(PLAIN_EMBED_UNTIL, 0L)
+        patchEmbed = true
         autoNext = intent.getBooleanExtra(EXTRA_AUTONEXT, false)
         queue.clear()
         intent.getStringExtra(EXTRA_QUEUE)?.let { saved ->
@@ -463,7 +465,7 @@ class PlayerActivity : ComponentActivity() {
         if (tv || kids) webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 if (tv && patchEmbed && EmbedPatch.isEmbed(request)) {
-                    EmbedPatch.fetch(request, DESKTOP_UA, "$ORIGIN/", QUALITY_CAP + HIDE_BRIDGE + DESKTOP_HINTS + SMOOTH_DECODING + REAL_SCREEN + HFR_FIX + audioScript())
+                    EmbedPatch.fetch(request, DESKTOP_UA, "$ORIGIN/", QUALITY_CAP + HIDE_BRIDGE + DESKTOP_HINTS + SMOOTH_DECODING + REAL_SCREEN + HFR_FIX + ONLY_H264 + audioScript())
                 } else {
                     null
                 }
@@ -566,11 +568,8 @@ class PlayerActivity : ComponentActivity() {
         Log.i("MisCanales", "Reproductor: error $code" + if (tv && patchEmbed) " (se prueba sin retocar la página)" else "")
         // en la tele, si YouTube no acepta la página retocada, otra vez con la suya tal cual (como en el móvil)
         if (tv && patchEmbed && reloadPlayer != null) {
-            patchEmbed = false
-            // y así un día: que los siguientes vídeos no se queden clavados a medias antes de probar
-            getSharedPreferences(Profile.Main.prefs, MODE_PRIVATE).edit {
-                putLong(PLAIN_EMBED_UNTIL, System.currentTimeMillis() + PLAIN_EMBED_FOR)
-            }
+            // un intento más, con los retoques (solo H.264); si vuelve a fallar, ya sin ellos
+            if (retried) patchEmbed = false else retried = true
             // desde donde iba; y los patrocinios otra vez, que la página nueva empieza sin ellos
             reloadPlayer?.invoke()
             val again = vid
@@ -627,9 +626,6 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_DESCRIPTION = "description"
         private const val EXTRA_START = "start"
         private const val EXTRA_KIDS = "kids"
-        /** Hasta cuándo la tele usa el reproductor de YouTube sin retocar (tras un error con los retoques). */
-        private const val PLAIN_EMBED_UNTIL = "plainEmbedUntil"
-        private const val PLAIN_EMBED_FOR = 24 * 60 * 60 * 1000L
         private const val EXTRA_PROFILE = "profile"
         private const val EXTRA_QUEUE = "queue"
         private const val EXTRA_HISTORY = "history"
@@ -658,6 +654,33 @@ class PlayerActivity : ComponentActivity() {
                 window.addEventListener(type, stop, true);
                 document.addEventListener(type, stop, true);
               });
+            })();
+        """
+
+        // Solo H.264. Desde diciembre de 2026, en el Fire del comedor, los vídeos en VP9/AV1 dan el error 5 al
+        // empezar a medias o al saltar (seguir viendo, patrocinios, ◀ ▶). H.264 es el que mejor descodifica el
+        // Fire (hasta 1080p): se le dice a YouTube que los otros no se pueden.
+        private const val ONLY_H264 = """
+            (function () {
+              var bad = /vp0?9|av01|av1/i;
+              var wrap = function (obj, name) {
+                if (!obj || !obj[name]) return;
+                var original = obj[name].bind(obj);
+                obj[name] = function (type) { return bad.test(type || '') ? false : original(type); };
+              };
+              if (window.MediaSource) wrap(MediaSource, 'isTypeSupported');
+              if (window.ManagedMediaSource) wrap(ManagedMediaSource, 'isTypeSupported');
+              var canPlay = HTMLMediaElement.prototype.canPlayType;
+              HTMLMediaElement.prototype.canPlayType = function (type) { return bad.test(type || '') ? '' : canPlay.call(this, type); };
+              var mc = navigator.mediaCapabilities;
+              if (mc && mc.decodingInfo) {
+                var info = mc.decodingInfo.bind(mc);
+                mc.decodingInfo = function (config) {
+                  var type = config && config.video && config.video.contentType || '';
+                  if (bad.test(type)) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false, configuration: config });
+                  return info(config);
+                };
+              }
             })();
         """
 
