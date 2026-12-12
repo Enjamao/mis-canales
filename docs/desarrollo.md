@@ -294,3 +294,12 @@ Así se vio, por ejemplo, que sin cuenta YouTube contesta «Confirma tu edad» a
   mantener OK: por eso play/pausa hace lo mismo).
 - Cada cambio visible va con su prueba en `prueba.sh` o `prueba-tv.sh`.
 - Lo que se configura con Home Assistant tiene que seguir funcionando sin él (cada aparato con lo suyo).
+
+### El error 5 del Fire (diciembre de 2026)
+
+Con la WebView 138 de Amazon, en el Fire TV Stick 4K Max, hacerse pasar por el Chrome de un PC (el nombre
+`DESKTOP_UA` y los retoques de `EmbedPatch`) hace que el vídeo se pare a los pocos fotogramas y YouTube dé
+el error 5 a los 20 s. Por eso `TV_DESKTOP` está a `false` en `PlayerActivity.kt`: la tele usa el
+reproductor tal cual y YouTube le da 480p-720p. Para volver a intentar más calidad, se puede probar a
+encender solo parte de los retoques (tamaño de pantalla, `SMOOTH_DECODING`) sin el nombre de PC, y mirar el
+registro del Fire (`adb logcat`) con un vídeo empezado.
