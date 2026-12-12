@@ -5,6 +5,8 @@ Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica
 
 ## 0.27 — 1 dic 2026
 
+- **0.27.9** (12 dic): Resuelto el error 5 del Fire: era hacerse pasar por el Chrome de un PC (se quitó en la
+  0.27.8). Seguir viendo vuelve a empezar directamente donde ibas, sin enseñar antes el principio.
 - **0.27.8** (12 dic): Prueba: en la tele, el reproductor de YouTube tal cual, sin hacerse pasar por un PC.
 - **0.27.7** (12 dic): Arreglado de verdad el error 5 del Fire. Con los registros del propio Fire se vio que la
   WebView nueva de Amazon pinta el vídeo en una superficie del tamaño del reproductor, y la app lo agrandaba
