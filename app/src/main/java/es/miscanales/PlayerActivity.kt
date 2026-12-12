@@ -125,7 +125,7 @@ class PlayerActivity : ComponentActivity() {
         profile = Profile.of(intent.getStringExtra(EXTRA_PROFILE))
         spanishAudio = getSharedPreferences(profile.prefs, MODE_PRIVATE).getBoolean(SPANISH_AUDIO, true)
         // si hace poco YouTube no aceptó en esta tele la página retocada (error 5), tal cual de entrada
-        patchEmbed = true
+        patchEmbed = TV_DESKTOP
         autoNext = intent.getBooleanExtra(EXTRA_AUTONEXT, false)
         queue.clear()
         intent.getStringExtra(EXTRA_QUEUE)?.let { saved ->
@@ -444,7 +444,9 @@ class PlayerActivity : ComponentActivity() {
         settings.domStorageEnabled = true
         // En la tele, como el Chrome de un PC: con el de una app Android, YouTube da su reproductor
         // de móvil, que no pasa de poca calidad aunque la pantalla sea grande.
-        if (tv) settings.userAgentString = DESKTOP_UA
+        // Prueba (dic 2026): en la tele, el reproductor tal cual, sin hacerse pasar por un PC, para ver si
+        // así deja de atascarse a los pocos fotogramas (error 5) en el Fire con la WebView 138.
+        if (tv && TV_DESKTOP) settings.userAgentString = DESKTOP_UA
         settings.mediaPlaybackRequiresUserGesture = false
         webChromeClient = WebChromeClient()
         addJavascriptInterface(PlayerBridge(this@PlayerActivity), "Android")
@@ -636,6 +638,9 @@ class PlayerActivity : ComponentActivity() {
         private val queueJson = Json { ignoreUnknownKeys = true }
         private const val EXTRA_KIDS_LIMIT = "kidsLimit"
         private const val ORIGIN = "https://es.miscanales"
+        /** Si en la tele se hace pasar por el Chrome de un PC (para más calidad). Apagado mientras se prueba. */
+        private const val TV_DESKTOP = false
+
         private const val DESKTOP_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 

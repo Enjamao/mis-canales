@@ -5,6 +5,7 @@ Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica
 
 ## 0.27 — 1 dic 2026
 
+- **0.27.8** (12 dic): Prueba: en la tele, el reproductor de YouTube tal cual, sin hacerse pasar por un PC.
 - **0.27.7** (12 dic): Arreglado de verdad el error 5 del Fire. Con los registros del propio Fire se vio que la
   WebView nueva de Amazon pinta el vídeo en una superficie del tamaño del reproductor, y la app lo agrandaba
   (para pedir más calidad) hasta 8K: el Fire no podía y se atascaba. Ya no se agranda.
