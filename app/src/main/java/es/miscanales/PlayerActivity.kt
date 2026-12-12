@@ -1121,8 +1121,10 @@ class PlayerActivity : ComponentActivity() {
             // elige la calidad por el tamaño del reproductor: se hace del tamaño real y se reduce para que quepa.
             (function () {
               var k = window.devicePixelRatio || 1;
-              // en el móvil no: los controles táctiles se quedarían diminutos
-              if (tv && k > 1) {
+              // en el móvil no: los controles táctiles se quedarían diminutos. Y desde diciembre de 2026
+              // tampoco en la tele: la WebView nueva del Fire pinta el vídeo en una superficie aparte del
+              // tamaño del reproductor, y agrandado salía de 7680×4320 (8K): se atascaba y daba el error 5.
+              if (false && tv && k > 1) {
                 var w = document.getElementById('wrap');
                 w.style.width = (100 * k) + '%';
                 w.style.height = (100 * k) + '%';

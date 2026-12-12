@@ -5,6 +5,9 @@ Lo que trae cada versión, de la más nueva a la más vieja. Cada una se publica
 
 ## 0.27 — 1 dic 2026
 
+- **0.27.7** (12 dic): Arreglado de verdad el error 5 del Fire. Con los registros del propio Fire se vio que la
+  WebView nueva de Amazon pinta el vídeo en una superficie del tamaño del reproductor, y la app lo agrandaba
+  (para pedir más calidad) hasta 8K: el Fire no podía y se atascaba. Ya no se agranda.
 - **0.27.6** (9 dic): En la tele, los vídeos van en H.264 (el formato que mejor lleva el Fire), porque en otros
   formatos se clavaban con el error 5 al saltar (seguir viendo, patrocinios). Se quita lo de «un día sin retoques».
 - **0.27.5** (9 dic): En la tele, los vídeos empezados (Seguir viendo) ya no dan el error 5: el Fire no sabe
